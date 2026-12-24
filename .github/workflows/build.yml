@@ -81,8 +81,9 @@ jobs:
         shell: pwsh
         run: |
           $vcpkgRoot = "${{ steps.vcpkg.outputs.root }}"
+          $env:VCPKG_ROOT = $vcpkgRoot
           if ("${{ steps.glslang_cache.outputs.cache-hit }}" -ne "true") {
-            vcpkg install glslang[tools,opt]:x64-windows
+            & "$vcpkgRoot\vcpkg.exe" install glslang[tools,opt]:x64-windows
           }
           "$vcpkgRoot\installed\x64-windows\tools\glslang" |
             Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
