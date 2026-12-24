@@ -1359,6 +1359,7 @@ void MainDialogPrivate::LoadSettingsPages() {
 	const QSignalBlocker block_fullscreen(m_ui->display_fullscreen);
 	const QSignalBlocker block_overlay(m_ui->display_overlay);
 	const QSignalBlocker block_skip_intro(m_ui->display_skip_sony_intro);
+	const QSignalBlocker block_hdr(m_ui->display_hdr);
 	const QSignalBlocker block_gpreset(m_ui->graphics_quality_preset);
 	const QSignalBlocker block_texq(m_ui->graphics_texture_quality);
 	const QSignalBlocker block_rtgi(m_ui->graphics_rtgi_mode);
@@ -1376,6 +1377,7 @@ void MainDialogPrivate::LoadSettingsPages() {
 	const QSignalBlocker block_ssd_temp(m_ui->graphics_ssd_temp_cache_mb);
 	const QSignalBlocker block_ssd_dir(m_ui->advanced_ssd_temp_cache_dir);
 	const QSignalBlocker block_streamline_dir(m_ui->advanced_streamline_dir);
+	const QSignalBlocker block_addcont_dir(m_ui->advanced_addcont_dir);
 
 	m_ui->display_resolution->clear();
 	for (const auto& resolution: EnumToList<Configuration::Resolution>()) {
@@ -1396,6 +1398,7 @@ void MainDialogPrivate::LoadSettingsPages() {
 	m_ui->display_overlay->addItem(tr("On"), true);
 	m_ui->display_overlay->setCurrentIndex(info->overlay_enabled ? 1 : 0);
 	m_ui->display_skip_sony_intro->setChecked(info->skip_sony_intro);
+	m_ui->display_hdr->setChecked(info->hdr_enabled);
 
 	m_ui->graphics_quality_preset->clear();
 	m_ui->graphics_quality_preset->addItem(tr("Low"), QStringLiteral("low"));
@@ -1479,6 +1482,7 @@ void MainDialogPrivate::LoadSettingsPages() {
 	m_ui->graphics_ssd_temp_cache_mb->setValue(std::clamp(info->ssd_temp_cache_mb, 0, 32768));
 	m_ui->advanced_ssd_temp_cache_dir->setText(info->ssd_temp_cache_dir);
 	m_ui->advanced_streamline_dir->setText(info->streamline_dir);
+	m_ui->advanced_addcont_dir->setText(info->addcont_dir);
 
 	m_ui->graphics_frame_gen_mode->setToolTip(tr(
 	    "Uses NVIDIA AI to generate extra frames between rendered frames (RTX 40/50 GPUs).\n"
@@ -1559,6 +1563,8 @@ void MainDialogPrivate::ConnectSettingsPages() {
 	});
 	connect(m_ui->display_skip_sony_intro, &QCheckBox::toggled, this,
 	        [apply](bool checked) { apply([checked](Configuration& info) { info.skip_sony_intro = checked; }); });
+	connect(m_ui->display_hdr, &QCheckBox::toggled, this,
+	        [apply](bool checked) { apply([checked](Configuration& info) { info.hdr_enabled = checked; }); });
 	connect(m_ui->graphics_quality_preset, &QComboBox::activated, this, [this, apply](int) {
 		const QString preset = m_ui->graphics_quality_preset->currentData().toString();
 		if (preset == QLatin1String("custom")) return;
@@ -1660,6 +1666,24 @@ void MainDialogPrivate::ConnectSettingsPages() {
 	connect(m_ui->advanced_streamline_reset, &QPushButton::clicked, this, [this, apply]() {
 		m_ui->advanced_streamline_dir->clear();
 		apply([](Configuration& info) { info.streamline_dir.clear(); });
+	});
+	connect(m_ui->advanced_addcont_dir, &QLineEdit::textEdited, this,
+	        [apply](const QString& text) { apply([dir = text.trimmed()](Configuration& info) { info.addcont_dir = dir; }); });
+	connect(m_ui->advanced_addcont_dir, &QLineEdit::editingFinished, this, [this, apply]() {
+		const QString dir = m_ui->advanced_addcont_dir->text().trimmed();
+		apply([dir](Configuration& info) { info.addcont_dir = dir; });
+	});
+	connect(m_ui->advanced_addcont_browse, &QPushButton::clicked, this, [this, apply]() {
+		const QString start_dir = m_ui->advanced_addcont_dir->text().trimmed();
+		const QString picked    = QFileDialog::getExistingDirectory(m_main_dialog, tr("Select Add-ons (DLC) Folder"), start_dir);
+		if (!picked.isEmpty()) {
+			m_ui->advanced_addcont_dir->setText(picked);
+			apply([picked](Configuration& info) { info.addcont_dir = picked; });
+		}
+	});
+	connect(m_ui->advanced_addcont_reset, &QPushButton::clicked, this, [this, apply]() {
+		m_ui->advanced_addcont_dir->clear();
+		apply([](Configuration& info) { info.addcont_dir.clear(); });
 	});
 	connect(m_ui->graphics_recommended_button, &QPushButton::clicked, this, [this]() { ApplyRecommendedSettings(false); });
 }
@@ -2111,6 +2135,9 @@ static QStringList CreateEmulatorArgs(const Configuration& info) {
 	if (info.fullscreen_enabled) {
 		args << "--fullscreen";
 	}
+	if (info.hdr_enabled) {
+		args << "--hdr";
+	}
 	if (info.hide_cursor_enabled) {
 		args << "--hide-cursor";
 	}
@@ -2159,6 +2186,9 @@ static QStringList CreateEmulatorArgs(const Configuration& info) {
 	QString game = info.basedir;
 	if (!info.elf.isEmpty() && !GameContent::IsArchive(info.basedir)) {
 		game = QDir(info.basedir).filePath(info.elf);
+	}
+	if (const QString addcont = info.addcont_dir.trimmed(); !addcont.isEmpty()) {
+		args << "--addcont-dir" << addcont;
 	}
 	args << "--game" << game;
 

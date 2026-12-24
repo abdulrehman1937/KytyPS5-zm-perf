@@ -119,6 +119,7 @@ public:
 	PresentMode            present_mode                = PresentMode::Mailbox;
 	int                    gpu_index                   = -1;
 	bool                   fullscreen_enabled          = false;
+	bool                   hdr_enabled                 = false;
 	bool                   hide_cursor_enabled         = false;
 	bool                   readback_linear_images      = true; // v0.1.6: on by default (see ReadSettings)
 	bool                   dlss_fg_enabled             = false;
@@ -132,6 +133,7 @@ public:
 	int                    anisotropic_filtering       = 8;
 	QString                nvidia_reflex               = QStringLiteral("off");
 	QString                streamline_dir;
+	QString                addcont_dir;
 	bool                   wave32_compute_enabled      = true;
 	bool                   gpl_enabled                 = true;
 	bool                   compute_fast_first_enabled  = true;
@@ -178,6 +180,7 @@ public:
 		present_mode                = other.present_mode;
 		gpu_index                   = other.gpu_index;
 		fullscreen_enabled          = other.fullscreen_enabled;
+		hdr_enabled                 = other.hdr_enabled;
 		hide_cursor_enabled         = other.hide_cursor_enabled;
 		readback_linear_images      = other.readback_linear_images;
 		dlss_fg_enabled             = other.dlss_fg_enabled;
@@ -191,6 +194,7 @@ public:
 		anisotropic_filtering       = other.anisotropic_filtering;
 		nvidia_reflex               = other.nvidia_reflex;
 		streamline_dir              = other.streamline_dir;
+		addcont_dir                 = other.addcont_dir;
 		wave32_compute_enabled      = other.wave32_compute_enabled;
 		gpl_enabled                 = other.gpl_enabled;
 		compute_fast_first_enabled  = other.compute_fast_first_enabled;
@@ -250,6 +254,7 @@ public:
 		KYTY_CFG_SET(present_mode);
 		KYTY_CFG_SET(gpu_index);
 		KYTY_CFG_SET(fullscreen_enabled);
+		KYTY_CFG_SET(hdr_enabled);
 		KYTY_CFG_SET(hide_cursor_enabled);
 		KYTY_CFG_SET(readback_linear_images);
 		KYTY_CFG_SET(dlss_fg_enabled);
@@ -263,6 +268,7 @@ public:
 		KYTY_CFG_SET(anisotropic_filtering);
 		KYTY_CFG_SET(nvidia_reflex);
 		KYTY_CFG_SET(streamline_dir);
+		KYTY_CFG_SET(addcont_dir);
 		KYTY_CFG_SET(wave32_compute_enabled);
 		KYTY_CFG_SET(gpl_enabled);
 		KYTY_CFG_SET(compute_fast_first_enabled);
@@ -320,6 +326,7 @@ public:
 			present_mode = PresentMode::Mailbox;
 		}
 		KYTY_CFG_GET(fullscreen_enabled);
+		KYTY_CFG_GET(hdr_enabled);
 		KYTY_CFG_GET(hide_cursor_enabled);
 		KYTY_CFG_GET(readback_linear_images);
 		KYTY_CFG_GET(dlss_fg_enabled);
@@ -335,6 +342,7 @@ public:
 		anisotropic_filtering = s->value("anisotropic_filtering", anisotropic_filtering).toInt();
 		nvidia_reflex         = s->value("nvidia_reflex", nvidia_reflex).toString();
 		KYTY_CFG_GET(streamline_dir);
+		addcont_dir = s->value("addcont_dir", addcont_dir).toString().trimmed();
 		KYTY_CFG_GET(wave32_compute_enabled);
 		KYTY_CFG_GET(gpl_enabled);
 		compute_fast_first_enabled = s->value("compute_fast_first_enabled", compute_fast_first_enabled).toBool();
